@@ -1,0 +1,69 @@
+services:
+  postgres-products:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: productsdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - products-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d productsdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  postgres-orders:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: ordersdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - orders-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ordersdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  product-service:
+    build: ./product-service
+    ports:
+      - "3001:3001"
+    environment:
+      DB_HOST: postgres-products
+      DB_PORT: 5432
+      DB_NAME: productsdb
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      PORT: 3001
+    depends_on:
+      postgres-products:
+        condition: service_healthy
+
+  order-service:
+    build: ./order-service
+    ports:
+      - "3002:3002"
+    environment:
+      DB_HOST: postgres-orders
+      DB_PORT: 5432
+      DB_NAME: ordersdb
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      PORT: 3002
+      PRODUCT_SERVICE_URL: http://product-service:3001
+    depends_on:
+      postgres-orders:
+        condition: service_healthy
+      product-service:
+        condition: service_started
+
+volumes:
+  products-data:
+  orders-data:

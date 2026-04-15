@@ -1,0 +1,47 @@
+# ServiceAccount for product-service
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: product-service-sa
+---
+# ServiceAccount for order-service
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: order-service-sa
+---
+# Role: allow reading pods and services (for service discovery)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: service-reader
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services", "endpoints"]
+    verbs: ["get", "list", "watch"]
+---
+# Bind role to product-service
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: product-service-rb
+subjects:
+  - kind: ServiceAccount
+    name: product-service-sa
+roleRef:
+  kind: Role
+  name: service-reader
+  apiGroup: rbac.authorization.k8s.io
+---
+# Bind role to order-service
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: order-service-rb
+subjects:
+  - kind: ServiceAccount
+    name: order-service-sa
+roleRef:
+  kind: Role
+  name: service-reader
+  apiGroup: rbac.authorization.k8s.io
